@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,32 +12,61 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * XML anonymizer and answer scrambler for extracted Moodle backups.
+ * Anonymization of an extracted quiz backup.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_anonexport;
 
-use DOMDocument;
-use DOMNode;
-use DOMXPath;
+use DOMElement;
+use FilesystemIterator;
+use local_anonexport\local\text_masker;
+use local_anonexport\local\xml_file;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 /**
- * Anonymizes users, questions, and quiz attempts in extracted backup XMLs.
+ * Anonymizes users, questions, and quiz attempts in the XML files of an extracted backup.
+ *
+ * Files and fields that are not known to be harmless are emptied, so that new data of Moodle or of other plugins does
+ * not slip through.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class anonymizer {
+    /** @var string[] Files without personal data or free text of users. */
+    protected const HARMLESSFILES = [
+        'moodle_backup.xml', 'roles.xml', 'inforef.xml', 'scales.xml', 'outcomes.xml', 'completion.xml',
+    ];
+
+    /** @var string[] User fields that are kept; the names are replaced and everything else is emptied. */
+    protected const HARMLESSUSERFIELDS = [
+        'auth', 'autosubscribe', 'confirmed', 'currentlogin', 'deleted', 'descriptionformat', 'firstaccess', 'lang',
+        'lastaccess', 'lastlogin', 'maildigest', 'maildisplay', 'mailformat', 'mnethosturl', 'policyagreed', 'theme',
+        'timecreated', 'timemodified', 'timezone', 'trackforums', 'trustbitmask',
+    ];
+
+    /** @var string Tags of readable text inside of a question. */
+    protected const TEXTTAGS = '~(text|feedback|hint|label|title|description|caption|instructions?|graderinfo|solution'
+        . '|responsetemplate|questionnote|prtcorrect|prtpartiallycorrect|prtincorrect'
+        . '|answerpreload|testcode|expected|stdin|extra)$~';
+
+    /** @var string[] Feedback that is emptied instead of masked. */
+    protected const EMPTIEDTAGS = ['generalfeedback', 'feedback', 'optionfeedback'];
+
+    /** @var string[] Technical settings whose tag looks like readable text. */
+    protected const TECHNICALTAGS = ['syntaxhint', 'context'];
+
     /** @var array Question types excluded from answer scrambling. */
     protected array $excludedqtypes;
 
@@ -55,6 +84,9 @@ class anonymizer {
 
     /** @var array Question IDs that were left unmasked. */
     protected array $unmaskedquestionids = [];
+
+    /** @var text_masker Masker with the key of this export. */
+    protected text_masker $masker;
 
     /**
      * Constructor.
@@ -77,6 +109,7 @@ class anonymizer {
         $this->maskquestions = $maskquestions;
         $this->excludedmaskqtypes = $excludedmaskqtypes;
         $this->excludedmaskquestionids = $excludedmaskquestionids;
+        $this->masker = new text_masker();
     }
 
     /**
@@ -87,324 +120,306 @@ class anonymizer {
      * @return void
      */
     public function process_backup_dir(string $tempdir, int $cmid): void {
-        if (file_exists($tempdir . '/users.xml')) {
-            $this->anonymize_users($tempdir . '/users.xml');
+        // The questions come first: the attempts depend on which questions stay readable.
+        $activity = 'activities/quiz_' . $cmid . '/';
+        $handlers = [
+            'questions.xml'              => 'anonymize_questions',
+            'users.xml'                  => 'anonymize_users',
+            'groups.xml'                 => 'anonymize_groups',
+            'gradebook.xml'              => 'anonymize_grades',
+            $activity . 'grades.xml'     => 'anonymize_grades',
+            $activity . 'module.xml'     => 'anonymize_module',
+            $activity . 'quiz.xml'       => 'anonymize_quiz',
+        ];
+        remove_dir($tempdir . '/files');
+        remove_dir($tempdir . '/' . $activity . 'blocks');
+        foreach ($handlers as $name => $handler) {
+            if (file_exists($tempdir . '/' . $name)) {
+                $xml = new xml_file($tempdir . '/' . $name);
+                $this->$handler($xml);
+                $xml->save();
+            }
         }
-        if (file_exists($tempdir . '/questions.xml')) {
-            $this->anonymize_questions($tempdir . '/questions.xml');
-        }
-        $quizxml = $tempdir . '/activities/quiz_' . $cmid . '/quiz.xml';
-        if (file_exists($quizxml)) {
-            $this->anonymize_quiz_attempts($quizxml);
-        }
-        $this->strip_files($tempdir);
+        $this->empty_other_files($tempdir, array_keys($handlers));
     }
 
     /**
-     * Scrub user PII in users.xml while keeping user IDs intact.
+     * Empty every XML file that has no handler and is not known to be harmless, and delete all other files.
      *
-     * @param string $filepath Path to users.xml.
+     * This covers logs, comments, grade history, calendar, blocks and the list of stored files.
+     *
+     * @param string $tempdir Path to the extracted backup directory.
+     * @param string[] $handled Files that were processed already.
      * @return void
      */
-    protected function anonymize_users(string $filepath): void {
-        $dom = new DOMDocument();
-        $dom->load($filepath);
-        $xpath = new DOMXPath($dom);
-
-        $emptyfields = ['idnumber', 'phone1', 'phone2', 'institution', 'department', 'address', 'city', 'description'];
-
-        foreach ($xpath->query('//user') as $user) {
-            $id = $user->getAttribute('id');
-            $this->set_node_value($xpath, $user, 'username', 'anon_user_' . $id);
-            $this->set_node_value($xpath, $user, 'firstname', 'Student');
-            $this->set_node_value($xpath, $user, 'lastname', '#' . $id);
-            $this->set_node_value($xpath, $user, 'email', 'anon_' . $id . '@example.invalid');
-            foreach ($emptyfields as $field) {
-                $this->set_node_value($xpath, $user, $field, '');
+    protected function empty_other_files(string $tempdir, array $handled): void {
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($tempdir, FilesystemIterator::SKIP_DOTS));
+        foreach (iterator_to_array($files, false) as $file) {
+            $path = $file->getPathname();
+            $name = substr($path, strlen($tempdir) + 1);
+            if (in_array($name, $handled, true) || in_array(basename($name), self::HARMLESSFILES, true)) {
+                continue;
             }
-            $this->set_node_value($xpath, $user, 'lastip', '0.0.0.0');
+            if (strtolower($file->getExtension()) !== 'xml') {
+                unlink($path);
+                continue;
+            }
+            $xml = new xml_file($path);
+            $xml->clear($xml->root());
+            $xml->save();
         }
-
-        $dom->save($filepath);
     }
 
     /**
-     * Mask question text and scramble answer orders in questions.xml.
+     * Replace the names of the users, keep their IDs and technical fields, and empty everything else.
      *
-     * @param string $filepath Path to questions.xml.
+     * @param xml_file $xml File users.xml.
      * @return void
      */
-    protected function anonymize_questions(string $filepath): void {
-        $dom = new DOMDocument();
-        $dom->load($filepath);
-        $xpath = new DOMXPath($dom);
-
-        foreach ($xpath->query('//question') as $question) {
-            $qid = (int)$question->getAttribute('id');
-            $qtype = $this->get_node_value($xpath, $question, 'qtype');
-
-            $canscramble = !in_array($qtype, $this->excludedqtypes, true)
-                && !in_array($qid, $this->excludedquestionids, true);
-
-            $canmask = $this->maskquestions
-                && !in_array($qtype, $this->excludedmaskqtypes, true)
-                && !in_array($qid, $this->excludedmaskquestionids, true);
-
-            if (!$canmask) {
-                $this->unmaskedquestionids[] = $qid;
-            }
-
-            if ($canmask) {
-                $this->set_node_value($xpath, $question, 'name', 'Anon [' . $qtype . '] Q-' . $qid);
-                $qtext = $this->get_node_value($xpath, $question, 'questiontext');
-                $this->set_node_value($xpath, $question, 'questiontext', $this->mask_html_preserve_tokens($qtext, $qid));
-                $this->set_node_value($xpath, $question, 'generalfeedback', '');
-            }
-
-            if (in_array($qtype, ['kprime', 'sc', 'mtf'], true)) {
-                $this->process_eth_choice_qtype($xpath, $question, $qtype, $canscramble, $canmask);
-                continue;
-            }
-
-            if ($qtype === 'stack') {
-                $this->process_stack_qtype($xpath, $question, $qid, $canmask);
-                continue;
-            }
-
-            $query = 'plugin_qtype_' . $qtype . '_question/answers | answers';
-            $answerscontainer = $xpath->query($query, $question)->item(0);
-            if ($answerscontainer) {
-                $answernodes = [];
-                foreach ($xpath->query('answer', $answerscontainer) as $ans) {
-                    $aid = (int)$ans->getAttribute('id');
-                    if ($canmask) {
-                        $atext = $this->get_node_value($xpath, $ans, 'answertext');
-                        $this->set_node_value($xpath, $ans, 'answertext', $this->mask_html_preserve_tokens($atext, $aid));
-                        $this->set_node_value($xpath, $ans, 'feedback', '');
-                    }
-                    $answernodes[] = $ans;
-                }
-
-                if ($canscramble && count($answernodes) > 1) {
-                    foreach ($answernodes as $node) {
-                        $answerscontainer->removeChild($node);
-                    }
-                    shuffle($answernodes);
-                    foreach ($answernodes as $node) {
-                        $answerscontainer->appendChild($node);
-                    }
+    protected function anonymize_users(xml_file $xml): void {
+        foreach ($xml->find('//user') as $user) {
+            $id = (int)$user->getAttribute('id');
+            $values = [
+                'username'  => 'anon_user_' . $id,
+                'firstname' => 'Student',
+                'lastname'  => '#' . $id,
+                'email'     => 'anon_' . $id . '@example.invalid',
+                'lastip'    => '0.0.0.0',
+                'picture'   => '0',
+            ];
+            // The restore cannot read these lists when they are empty, so they go completely.
+            $xml->remove('password | custom_fields | tags | preferences | roles | *[*]', $user);
+            foreach ($xml->find('*', $user) as $field) {
+                if (isset($values[$field->nodeName])) {
+                    $xml->write($field, $values[$field->nodeName]);
+                } else if (!in_array($field->nodeName, self::HARMLESSUSERFIELDS, true)) {
+                    $xml->write($field, '');
                 }
             }
         }
-
-        $dom->save($filepath);
     }
 
     /**
-     * Handle ETH Zurich matrix/choice question types (kprime, sc, mtf).
+     * Replace the names of groups and groupings, and empty their descriptions, enrolment keys and custom fields.
      *
-     * @param DOMXPath $xpath XPath instance.
-     * @param DOMNode $question Question DOM node.
+     * @param xml_file $xml File groups.xml.
+     * @return void
+     */
+    protected function anonymize_groups(xml_file $xml): void {
+        foreach (['group' => 'Group ', 'grouping' => 'Grouping '] as $tag => $prefix) {
+            foreach ($xml->find('//' . $tag) as $group) {
+                $xml->set($group, 'name', $prefix . (int)$group->getAttribute('id'));
+                foreach (['idnumber', 'description', 'enrolmentkey', 'configdata'] as $field) {
+                    $xml->set($group, $field, '');
+                }
+                $xml->set($group, 'picture', '0');
+            }
+        }
+        $xml->remove('//groupcustomfields/*');
+        $xml->remove('//groupingcustomfields/*');
+    }
+
+    /**
+     * Empty the free text that teachers write next to grades.
+     *
+     * @param xml_file $xml File grades.xml or gradebook.xml.
+     * @return void
+     */
+    protected function anonymize_grades(xml_file $xml): void {
+        foreach ($xml->find('//feedback | //information | //iteminfo | //idnumber') as $field) {
+            $xml->write($field, '');
+        }
+    }
+
+    /**
+     * Remove access conditions (they can hold profile values), tags, the ID number and data of other plugins.
+     *
+     * @param xml_file $xml File module.xml.
+     * @return void
+     */
+    protected function anonymize_module(xml_file $xml): void {
+        $xml->set($xml->root(), 'idnumber', '');
+        $xml->set($xml->root(), 'availability', xml_file::NULL);
+        $xml->remove('/*/tags/*');
+        $xml->remove('/*/*[starts-with(name(), "plugin_")]');
+    }
+
+    /**
+     * Mask question text and scramble answer orders.
+     *
+     * @param xml_file $xml File questions.xml.
+     * @return void
+     */
+    protected function anonymize_questions(xml_file $xml): void {
+        if ($this->maskquestions) {
+            $this->anonymize_question_categories($xml);
+        }
+        // Comments on questions, custom fields and data of local plugins.
+        $xml->remove('//question/*[starts-with(name(), "plugin_qbank_") or starts-with(name(), "plugin_local_")]');
+
+        foreach ($xml->find('//question') as $question) {
+            $id = (int)$question->getAttribute('id');
+            $qtype = $xml->get($question, 'qtype');
+            $isexcluded = $this->is_excluded($id, $qtype, $this->excludedmaskquestionids, $this->excludedmaskqtypes);
+            if ($this->maskquestions && !$isexcluded) {
+                $this->mask_question($xml, $question, $id, $qtype);
+            } else {
+                $this->unmaskedquestionids[] = $id;
+            }
+            if ($qtype !== 'stack' && !$this->is_excluded($id, $qtype, $this->excludedquestionids, $this->excludedqtypes)) {
+                $plugin = 'plugin_qtype_' . $qtype . '_question';
+                foreach ($xml->find("$plugin/answers | $plugin/rows | answers", $question) as $container) {
+                    $xml->shuffle($container);
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether a question is excluded by its ID or its type.
+     *
+     * @param int $id Question ID.
      * @param string $qtype Question type name.
-     * @param bool $canscramble Whether row order should be scrambled.
-     * @param bool $canmask Whether question prose should be masked.
+     * @param array $ids Excluded question IDs.
+     * @param array $qtypes Excluded question types.
+     * @return bool
+     */
+    protected function is_excluded(int $id, string $qtype, array $ids, array $qtypes): bool {
+        return in_array($id, $ids, true) || in_array($qtype, $qtypes, true);
+    }
+
+    /**
+     * Replace the names of question categories and remove ID numbers.
+     *
+     * @param xml_file $xml File questions.xml.
      * @return void
      */
-    protected function process_eth_choice_qtype(
-        DOMXPath $xpath,
-        DOMNode $question,
-        string $qtype,
-        bool $canscramble,
-        bool $canmask
-    ): void {
-        $plugindata = $xpath->query('plugin_qtype_' . $qtype . '_question', $question)->item(0);
-        if (!$plugindata) {
-            return;
-        }
-
-        foreach ($xpath->query('columns/column', $plugindata) as $col) {
-            $cid = (int)$col->getAttribute('id');
-            if ($canmask) {
-                $ctext = $this->get_node_value($xpath, $col, 'responsetext');
-                $this->set_node_value($xpath, $col, 'responsetext', $this->mask_html_preserve_tokens($ctext, $cid));
+    protected function anonymize_question_categories(xml_file $xml): void {
+        foreach ($xml->find('//question_category') as $category) {
+            // The name of the top category has a meaning for the restore.
+            if ((int)$xml->get($category, 'parent')) {
+                $xml->set($category, 'name', 'Category ' . (int)$category->getAttribute('id'));
             }
+            $xml->set($category, 'info', '');
+            // ID numbers are unique in the database: NULL, not empty.
+            $xml->set($category, 'idnumber', xml_file::NULL);
         }
+        foreach ($xml->find('//question_bank_entry') as $entry) {
+            $xml->set($entry, 'idnumber', xml_file::NULL);
+        }
+    }
 
-        $rowscontainer = $xpath->query('rows', $plugindata)->item(0);
-        if ($rowscontainer) {
-            $rownodes = [];
-            foreach ($xpath->query('row', $rowscontainer) as $row) {
-                $rid = (int)$row->getAttribute('id');
-                if ($canmask) {
-                    $rtext = $this->get_node_value($xpath, $row, 'optiontext');
-                    $this->set_node_value($xpath, $row, 'optiontext', $this->mask_html_preserve_tokens($rtext, $rid));
-                    $this->set_node_value($xpath, $row, 'optionfeedback', '');
-                }
-                $rownodes[] = $row;
-            }
-
-            if ($canscramble && count($rownodes) > 1) {
-                foreach ($rownodes as $node) {
-                    $rowscontainer->removeChild($node);
-                }
-                shuffle($rownodes);
-                foreach ($rownodes as $node) {
-                    $rowscontainer->appendChild($node);
-                }
+    /**
+     * Mask the readable text of one question at any depth.
+     *
+     * @param xml_file $xml File questions.xml.
+     * @param DOMElement $question Question element.
+     * @param int $id Question ID.
+     * @param string $qtype Question type name.
+     * @return void
+     */
+    protected function mask_question(xml_file $xml, DOMElement $question, int $id, string $qtype): void {
+        $xml->set($question, 'name', 'Anon [' . $qtype . '] Q-' . $id);
+        $xml->remove('tags/*', $question);
+        foreach ($xml->find('.//*[not(*)]', $question) as $field) {
+            $tag = $field->nodeName;
+            $text = $field->textContent;
+            if (in_array($tag, self::EMPTIEDTAGS, true)) {
+                // Drag and drop types keep the number of the choice group in the feedback field.
+                $isgroup = is_numeric($text) || preg_match('~^O:8:"stdClass":\d+:\{s:9:"draggroup";~', $text);
+                $xml->write($field, $isgroup ? $text : '');
+            } else if ($this->is_text_field($tag, $qtype)) {
+                $xml->write($field, $this->masker->mask($text, $id));
             }
         }
     }
 
     /**
-     * Handle STACK questions while preserving Maxima CAS logic, inputs, and PRTs.
+     * Whether a field of a question holds readable text.
      *
-     * @param DOMXPath $xpath XPath instance.
-     * @param DOMNode $question Question DOM node.
-     * @param int $qid Question ID.
-     * @param bool $canmask Whether question prose should be masked.
+     * @param string $tag Tag of the field.
+     * @param string $qtype Question type name.
+     * @return bool
+     */
+    protected function is_text_field(string $tag, string $qtype): bool {
+        if ($tag === 'answer') {
+            // The model solution of CodeRunner. Other types keep numbers or formulas here.
+            return $qtype === 'coderunner';
+        }
+        return preg_match(self::TEXTTAGS, $tag) && !in_array($tag, self::TECHNICALTAGS, true);
+    }
+
+    /**
+     * Remove secrets of the quiz, mask its texts and scrub the attempts.
+     *
+     * @param xml_file $xml File quiz.xml.
      * @return void
      */
-    protected function process_stack_qtype(DOMXPath $xpath, DOMNode $question, int $qid, bool $canmask): void {
-        $stackdata = $xpath->query('plugin_qtype_stack_question', $question)->item(0);
-        if (!$stackdata || !$canmask) {
-            return;
+    protected function anonymize_quiz(xml_file $xml): void {
+        // Data of access rules can hold passwords, keys or recordings of attempts.
+        $xml->remove('//*[starts-with(name(), "subplugin_") or starts-with(name(), "plugin_")]');
+        foreach ($xml->find('//password | //subnet | //override/reason') as $field) {
+            $xml->write($field, '');
         }
-
-        $fields = ['specificfeedback', 'questionnote', 'prtcorrect', 'prtpartiallycorrect', 'prtincorrect'];
-        foreach ($fields as $field) {
-            $val = $this->get_node_value($xpath, $stackdata, $field);
-            if ($val !== '') {
-                $this->set_node_value($xpath, $stackdata, $field, $this->mask_html_preserve_tokens($val, $qid));
+        if ($this->maskquestions) {
+            $texts = '//quiz/intro | //feedback/feedbacktext | //section/heading | //quiz_grade_item/name';
+            foreach ($xml->find($texts) as $field) {
+                $xml->write($field, $this->masker->mask($field->textContent, 0));
             }
         }
-
-        foreach ($xpath->query('.//prt_node', $stackdata) as $prtnode) {
-            $nid = (int)$prtnode->getAttribute('id');
-            foreach (['truefeedback', 'falsefeedback'] as $fb) {
-                $val = $this->get_node_value($xpath, $prtnode, $fb);
-                if ($val !== '') {
-                    $this->set_node_value($xpath, $prtnode, $fb, $this->mask_html_preserve_tokens($val, $nid));
-                }
-            }
+        foreach ($xml->find('//question_attempt') as $attempt) {
+            $this->anonymize_question_attempt($xml, $attempt);
         }
     }
 
     /**
-     * Scrub cached attempt summaries and free-text student inputs in quiz.xml.
+     * Scrub the summaries and all typed input of one question attempt.
      *
-     * @param string $filepath Path to quiz.xml.
+     * @param xml_file $xml File quiz.xml.
+     * @param DOMElement $attempt Question attempt element.
      * @return void
      */
-    protected function anonymize_quiz_attempts(string $filepath): void {
-        $dom = new DOMDocument();
-        $dom->load($filepath);
-        $xpath = new DOMXPath($dom);
-
-        foreach ($xpath->query('//question_attempt') as $qa) {
-            $qid = (int)$this->get_node_value($xpath, $qa, 'questionid');
-            $canmaskqa = $this->maskquestions
-                && !in_array($qid, $this->excludedmaskquestionids, true)
-                && !in_array($qid, $this->unmaskedquestionids, true);
-
-            if ($canmaskqa) {
-                $this->set_node_value($xpath, $qa, 'questionsummary', 'Masked summary Q-' . $qid);
-                $this->set_node_value($xpath, $qa, 'rightanswer', 'Masked right answer');
-                $this->set_node_value($xpath, $qa, 'responsesummary', 'Masked user response');
-            }
+    protected function anonymize_question_attempt(xml_file $xml, DOMElement $attempt): void {
+        $id = (int)$xml->get($attempt, 'questionid');
+        $readable = !$this->maskquestions || in_array($id, $this->unmaskedquestionids, true);
+        if (!$readable) {
+            $xml->set($attempt, 'questionsummary', 'Masked summary Q-' . $id);
+            $xml->set($attempt, 'rightanswer', 'Masked right answer');
         }
-
-        foreach ($xpath->query('//step_data') as $stepdata) {
-            $name = $this->get_node_value($xpath, $stepdata, 'name');
-            $value = trim($this->get_node_value($xpath, $stepdata, 'value'));
-
-            if (str_starts_with($name, '_')) {
-                continue;
-            }
-            $isanswer = ($name === 'answer' || str_starts_with($name, 'ans'));
-            $ismathorindex = (bool)preg_match('/^[0-9,\-\.\+\*\/\^\(\)xXyYzZ=\s]+$/', $value);
-            if ($isanswer && !$ismathorindex) {
-                $this->set_node_value($xpath, $stepdata, 'value', 'Anonymized student input');
-            }
+        // What the student wrote is personal data, whether or not the question stays readable.
+        $xml->set($attempt, 'responsesummary', 'Masked user response');
+        foreach ($xml->find('steps/step/response/variable', $attempt) as $variable) {
+            $value = $xml->get($variable, 'value');
+            $xml->set($variable, 'value', $this->clean_step_value($xml->get($variable, 'name'), $value, $readable));
         }
-
-        $dom->save($filepath);
     }
 
     /**
-     * Mask readable prose while preserving HTML tags, Cloze syntax, LaTeX, and STACK CAS tokens.
+     * Clean one stored value of an attempt step.
      *
-     * @param string $html Input HTML string.
-     * @param int $seed Deterministic seed for dummy token generation.
+     * Numbers, positions and simple formulas stay, because they carry the state of the attempt.
+     *
+     * @param string $name Name of the value.
+     * @param string $value Stored value.
+     * @param bool $readable Whether the question itself stays readable.
      * @return string
      */
-    protected function mask_html_preserve_tokens(string $html, int $seed): string {
-        if (trim($html) === '') {
+    protected function clean_step_value(string $name, string $value, bool $readable): string {
+        $issimple = (bool)preg_match('~^[0-9,\-.+*/^()xXyYzZ=\s]*$~', $value);
+        if (str_starts_with($name, '_')) {
+            // Written by the question type when the attempt starts. CodeRunner stores the student here.
+            $isvariables = (bool)preg_match('~^(\s*\w{1,20}\s*=[0-9,\-.+*/^(){}\[\]\s]*;?)*$~', $value);
+            $keep = !preg_match('~student|user~i', $name) && ($readable || $issimple || $isvariables);
+            return $keep ? $value : '';
+        }
+        if ($name === 'attachments' || str_ends_with($name, 'comment')) {
             return '';
         }
-
-        $pattern = '/(<[^>]+>|\{[0-9]+:[A-Z_]+:[^}]+\}|\{@[\s\S]*?@\}|\[\[[^\]]+\]\]|\$\$[\s\S]*?\$\$|\\\\\([\s\S]*?\\\\\))/';
-        $parts = preg_split($pattern, $html, -1, PREG_SPLIT_DELIM_CAPTURE);
-
-        $out = '';
-        foreach ($parts as $i => $part) {
-            if ($i % 2 === 1) {
-                $out .= $part;
-            } else {
-                $out .= preg_replace_callback('/\b[a-zA-Z\p{L}]{2,}\b/u', function (array $m) use ($seed): string {
-                    $len = mb_strlen($m[0]);
-                    return 'x' . substr(md5($m[0] . $seed), 0, max(1, $len - 1));
-                }, $part);
-            }
+        if (preg_match('~(^|_)lang(uage)?$~', $name) && preg_match('~^[a-zA-Z0-9+#]{1,12}$~', $value)) {
+            return $value;
         }
-
-        return $out;
-    }
-
-    /**
-     * Strip binary attachments and reset files.xml to prevent leaked student uploads or media.
-     *
-     * @param string $tempdir Extracted backup directory path.
-     * @return void
-     */
-    protected function strip_files(string $tempdir): void {
-        $filesxml = $tempdir . '/files.xml';
-        if (file_exists($filesxml)) {
-            $emptyxml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<files>\n</files>\n";
-            file_put_contents($filesxml, $emptyxml);
-        }
-        $filesdir = $tempdir . '/files';
-        if (is_dir($filesdir)) {
-            remove_dir($filesdir, true);
-        }
-    }
-
-    /**
-     * Set text content of a child XML tag safely.
-     *
-     * @param DOMXPath $xpath XPath instance.
-     * @param DOMNode $context Context DOM node.
-     * @param string $tag Child tag name.
-     * @param string $value Value to assign.
-     * @return void
-     */
-    protected function set_node_value(DOMXPath $xpath, DOMNode $context, string $tag, string $value): void {
-        $node = $xpath->query($tag, $context)->item(0);
-        if ($node) {
-            $node->nodeValue = '';
-            $node->appendChild($node->ownerDocument->createTextNode($value));
-        }
-    }
-
-    /**
-     * Retrieve text content of a child XML tag.
-     *
-     * @param DOMXPath $xpath XPath instance.
-     * @param DOMNode $context Context DOM node.
-     * @param string $tag Child tag name.
-     * @return string
-     */
-    protected function get_node_value(DOMXPath $xpath, DOMNode $context, string $tag): string {
-        $node = $xpath->query($tag, $context)->item(0);
-        return $node ? (string)$node->nodeValue : '';
+        // Eight or more digits can be a matriculation or phone number.
+        $digits = preg_replace('~[\s\-()+]~', '', $value);
+        return $issimple && !preg_match('~\d{8}~', $digits) ? $value : 'Anonymized student input';
     }
 }

@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,22 +12,22 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Defines message providers for local_anonexport.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $messageproviders = [
     'exportready' => [
-        'capability' => 'moodle/backup:backupactivity',
+        'capability' => 'moodle/backup:userinfo',
         'defaults' => [
             'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
             'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,

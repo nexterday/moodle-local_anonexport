@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - version.php
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          file=version.php
+          release=$(sed -n "s/^\$plugin->release *= *'\([^']*\)';.*/\1/p" "$file")
+          if [ -z "$release" ]; then
+            echo "Could not read the release from $file" >&2
+            exit 1
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$release" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the zip
+        if: steps.version.outputs.exists == 'false'
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          mkdir dist
+          git archive --format=zip --prefix=anonexport/ -o "dist/local_anonexport-v$RELEASE.zip" HEAD
+
+      - name: Extract release notes
+        if: steps.version.outputs.exists == 'false'
+        env:
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          awk -v ver="$RELEASE" '
+            $1 == "##" && $2 == ver { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > dist/notes.md
+          if [ ! -s dist/notes.md ]; then
+            echo "Release $RELEASE." > dist/notes.md
+          fi
+
+      - name: Tag and publish release
+        if: steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          RELEASE: ${{ steps.version.outputs.release }}
+        run: |
+          prerelease=""
+          if grep -Eq "MATURITY_(ALPHA|BETA)" version.php; then
+            prerelease="--prerelease"
+          fi
+          git config user.name "Nexterday"
+          git config user.email "11849700+nexterday@users.noreply.github.com"
+          tag="v$RELEASE"
+          git tag -a "$tag" -m "Release $RELEASE"
+          git push origin "$tag"
+          gh release create "$tag" dist/*.zip --title "$tag" --notes-file dist/notes.md $prerelease
