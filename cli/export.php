@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,15 +12,15 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * CLI script to export an anonymized Moodle quiz backup (.mbz).
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 define('CLI_SCRIPT', true);
@@ -30,9 +30,10 @@ require_once($CFG->libdir . '/clilib.php');
 
 use core\task\manager;
 use local_anonexport\exporter;
+use local_anonexport\local\access;
 use local_anonexport\task\export_task;
 
-[$options, $unrecognized] = cli_get_options([
+[$options, $unrecognized] = cli_get_params([
     'cmid'                => null,
     'userid'              => null,
     'output'              => null,
@@ -75,6 +76,12 @@ EOT;
 
 $targetuser = !empty($options['userid']) ? core_user::get_user((int)$options['userid'], '*', MUST_EXIST) : get_admin();
 $cmid = (int)$options['cmid'];
+if (!get_coursemodule_from_id('quiz', $cmid)) {
+    cli_error("There is no quiz with the course module ID {$cmid}.");
+}
+if (!access::can_export(context_module::instance($cmid), (int)$targetuser->id)) {
+    cli_error("User {$targetuser->username} has no permission to export this quiz.");
+}
 $excludedqtypes = array_filter(array_map('trim', explode(',', $options['exclude-qtypes'])));
 $excludedslots = array_filter(array_map('intval', explode(',', $options['exclude-slots'])));
 $excludedmaskqtypes = array_filter(array_map('trim', explode(',', $options['exclude-mask-qtypes'])));
@@ -109,6 +116,14 @@ $tempmbz = exporter::create_anonymized_mbz(
 );
 
 $dest = $options['output'] ?: getcwd() . '/' . basename($tempmbz);
-copy($tempmbz, $dest);
+if (is_dir($dest)) {
+    $dest = rtrim($dest, '/') . '/' . basename($tempmbz);
+}
+// Only the account that runs the script may read the file.
+umask(0077);
+if (!copy($tempmbz, $dest)) {
+    cli_error("Could not write to: {$dest}");
+}
 unlink($tempmbz);
-cli_writeln("Success! Clean backup written to: {$dest}");
+cli_writeln("Anonymized backup written to: {$dest}");
+cli_writeln(get_string('exportwarning', 'local_anonexport'));

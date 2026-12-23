@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,18 +12,19 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Library callbacks for local_anonexport.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
+use local_anonexport\local\access;
+use local_anonexport\local\export_files;
 
 /**
  * Extend the quiz module settings navigation with the anonymized export link.
@@ -33,12 +34,12 @@ defined('MOODLE_INTERNAL') || die();
  * @return void
  */
 function local_anonexport_extend_settings_navigation(settings_navigation $settingsnav, context $context): void {
-    if ($context->contextlevel !== CONTEXT_MODULE) {
+    if (!$context instanceof context_module) {
         return;
     }
 
     $cm = get_coursemodule_from_id('quiz', $context->instanceid);
-    if (!$cm || !has_capability('moodle/backup:backupactivity', $context)) {
+    if (!$cm || !access::can_export($context)) {
         return;
     }
 
@@ -79,12 +80,12 @@ function local_anonexport_pluginfile(
 ) {
     global $USER;
 
-    if ($context->contextlevel !== CONTEXT_MODULE || $filearea !== 'exports') {
+    if (!$context instanceof context_module || $filearea !== export_files::FILEAREA || count($args) < 2) {
         return false;
     }
 
     require_login($course, false, $cm);
-    require_capability('moodle/backup:backupactivity', $context);
+    access::require_export($context);
 
     $itemid = (int)array_shift($args);
     $filename = array_pop($args);
@@ -93,7 +94,7 @@ function local_anonexport_pluginfile(
     $fs = get_file_storage();
     $file = $fs->get_file($context->id, 'local_anonexport', 'exports', $itemid, $filepath, $filename);
 
-    if (!$file || $file->is_directory()) {
+    if (!$file || $file->is_directory() || export_files::is_expired($file)) {
         return false;
     }
 

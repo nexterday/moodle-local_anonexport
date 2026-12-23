@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,21 +12,21 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Plugin version and other meta-data are defined here.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_anonexport';
-$plugin->version   = 2026121704;
+$plugin->version   = 2026122300;
 $plugin->requires  = 2024100700; // Moodle 4.5 LTS and compatible with 5.x.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.2.0';
+$plugin->release   = '1.3.0';

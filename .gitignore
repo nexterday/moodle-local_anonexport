@@ -1,0 +1,14 @@
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Local tooling
+node_modules/
+vendor/
+__pycache__/
+
+# Release zips
+dist/

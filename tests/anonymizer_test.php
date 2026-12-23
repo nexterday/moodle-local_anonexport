@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,15 +12,15 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * PHPUnit tests for local_anonexport anonymizer and exporter.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_anonexport;
@@ -30,15 +30,18 @@ use DOMDocument;
 use DOMXPath;
 use local_anonexport\task\export_task;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(anonymizer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_anonexport\local\xml_file::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(export_task::class)]
 /**
  * Test cases for the XML anonymizer, answer scrambler, and backup exporter.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_anonexport\anonymizer
- * @covers     \local_anonexport\exporter
+ * @covers     \local_anonexport\local\xml_file
  * @covers     \local_anonexport\task\export_task
  */
 final class anonymizer_test extends advanced_testcase {
@@ -106,7 +109,8 @@ XML;
           <questions>
             <question id="501">
               <name>Secret Exam Derivative Question</name>
-              <questiontext>&lt;p&gt;Differentiate {@ta1@} with respect to \(x\) and enter [[input:ans1]] [[validation:ans1]].&lt;/p&gt;</questiontext>
+              <questiontext>&lt;p&gt;Differentiate {@ta1@} with respect to \(x\)
+                and enter [[input:ans1]] [[validation:ans1]].&lt;/p&gt;</questiontext>
               <generalfeedback>Confidential solution explanation</generalfeedback>
               <qtype>stack</qtype>
               <plugin_qtype_stack_question>
@@ -189,10 +193,22 @@ XML;
                   <column id="2"><number>2</number><responsetext>False</responsetext></column>
                 </columns>
                 <rows>
-                  <row id="101"><number>1</number><optiontext>First confidential statement</optiontext><optionfeedback>fb1</optionfeedback></row>
-                  <row id="102"><number>2</number><optiontext>Second confidential statement</optiontext><optionfeedback>fb2</optionfeedback></row>
-                  <row id="103"><number>3</number><optiontext>Third confidential statement</optiontext><optionfeedback>fb3</optionfeedback></row>
-                  <row id="104"><number>4</number><optiontext>Fourth confidential statement</optiontext><optionfeedback>fb4</optionfeedback></row>
+                  <row id="101">
+                    <number>1</number><optiontext>First confidential statement</optiontext>
+                    <optionfeedback>fb1</optionfeedback>
+                  </row>
+                  <row id="102">
+                    <number>2</number><optiontext>Second confidential statement</optiontext>
+                    <optionfeedback>fb2</optionfeedback>
+                  </row>
+                  <row id="103">
+                    <number>3</number><optiontext>Third confidential statement</optiontext>
+                    <optionfeedback>fb3</optionfeedback>
+                  </row>
+                  <row id="104">
+                    <number>4</number><optiontext>Fourth confidential statement</optiontext>
+                    <optionfeedback>fb4</optionfeedback>
+                  </row>
                 </rows>
               </plugin_qtype_kprime_question>
             </question>
@@ -416,7 +432,7 @@ XML;
         $messages = $sink->get_messages();
         $this->assertCount(1, $messages);
         $this->assertSame('local_anonexport', $messages[0]->component);
-        $this->assertSame('exportready', $messages[0]->name);
+        $this->assertSame('exportready', $messages[0]->eventtype);
         $this->assertStringContainsString('Midterm Exam', $messages[0]->subject);
         $this->assertStringContainsString('pluginfile.php', $messages[0]->fullmessage);
     }

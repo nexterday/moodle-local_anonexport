@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,22 +12,27 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Backup controller wrapper for generating anonymized .mbz archives.
+ * Creation of the anonymized archive.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 namespace local_anonexport;
 
 use backup;
 use backup_controller;
+use backup_plan;
+use base_setting;
+use context_module;
 use DirectoryIterator;
+use local_anonexport\event\export_created;
+use moodle_exception;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -38,12 +43,20 @@ require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exporter {
+    /** @var string[] Parts of a backup that an export never needs. They are not even written to the disk. */
+    protected const UNUSEDPARTS = [
+        'files', 'logs', 'comments', 'blocks', 'filters', 'badges', 'calendarevents', 'grade_histories', 'competencies',
+        'customfield', 'contentbankcontent', 'xapistate', 'legacyfiles',
+    ];
+
     /**
      * Generate an anonymized .mbz file and return the full path to the archive.
+     *
+     * The backup engine checks the permissions of the user again and refuses without them.
      *
      * @param int $cmid Course module ID of the quiz.
      * @param int $userid User ID executing the backup.
@@ -64,45 +77,19 @@ class exporter {
         array $excludedmaskslots = []
     ): string {
         $cm = get_coursemodule_from_id('quiz', $cmid, 0, false, MUST_EXIST);
-
-        $excludedquestionids = self::resolve_slots_to_questionids((int)$cm->instance, $excludedslots);
-        $excludedmaskquestionids = self::resolve_slots_to_questionids((int)$cm->instance, $excludedmaskslots);
-
-        $bc = new backup_controller(
-            backup::TYPE_1ACTIVITY,
-            $cmid,
-            backup::FORMAT_MOODLE,
-            backup::INTERACTIVE_NO,
-            backup::MODE_GENERAL,
-            $userid
-        );
-
-        $plan = $bc->get_plan();
-        $plan->get_setting('users')->set_value(true);
-        $plan->get_setting('anonymize')->set_value(false);
-
-        $backupid = $bc->get_backupid();
-        $bc->execute_plan();
-        $results = $bc->get_results();
-        $bc->destroy();
-
-        $tempdir = make_backup_temp_directory($backupid);
-        /** @var \stored_file $file */
-        $file = $results['backup_destination'];
-
-        $packer = get_file_packer('application/vnd.moodle.backup');
-        $extractdir = $tempdir . '_anon';
-        check_dir_exists($extractdir);
-        $file->extract_to_pathname($packer, $extractdir);
-        $file->delete();
+        raise_memory_limit(MEMORY_HUGE);
 
         $anonymizer = new anonymizer(
             $excludedqtypes,
-            $excludedquestionids,
+            self::resolve_slots_to_questionids((int)$cm->instance, $excludedslots),
             $maskquestions,
             $excludedmaskqtypes,
-            $excludedmaskquestionids
+            self::resolve_slots_to_questionids((int)$cm->instance, $excludedmaskslots)
         );
+
+        // Request folders are deleted at the end of the process, also after an error.
+        $extractdir = make_request_directory();
+        self::extract_backup($cmid, $userid, $extractdir);
         $anonymizer->process_backup_dir($extractdir, $cmid);
 
         $outpath = make_request_directory() . '/anon_quiz_' . $cm->instance . '_' . date('Ymd_His') . '.mbz';
@@ -112,12 +99,84 @@ class exporter {
                 $files[$item->getFilename()] = $item->getPathname();
             }
         }
-        $packer->archive_to_pathname($files, $outpath);
-
+        $packer = get_file_packer('application/vnd.moodle.backup');
+        if (!$packer->archive_to_pathname($files, $outpath)) {
+            throw new moodle_exception('errorarchive', 'local_anonexport');
+        }
         remove_dir($extractdir);
-        remove_dir($tempdir);
+
+        export_created::create([
+            'context'  => context_module::instance($cmid),
+            'objectid' => $cm->instance,
+            'userid'   => $userid,
+            'other'    => ['maskquestions' => $maskquestions],
+        ])->trigger();
 
         return $outpath;
+    }
+
+    /**
+     * Create a normal backup with user data, extract it and delete the original at once.
+     *
+     * @param int $cmid Course module ID of the quiz.
+     * @param int $userid User ID executing the backup.
+     * @param string $extractdir Folder for the extracted files.
+     * @return void
+     */
+    protected static function extract_backup(int $cmid, int $userid, string $extractdir): void {
+        $bc = new backup_controller(
+            backup::TYPE_1ACTIVITY,
+            $cmid,
+            backup::FORMAT_MOODLE,
+            backup::INTERACTIVE_NO,
+            backup::MODE_GENERAL,
+            $userid
+        );
+        $tempdir = make_backup_temp_directory($bc->get_backupid());
+        $file = null;
+        try {
+            self::apply_settings($bc->get_plan());
+            $bc->execute_plan();
+            $file = $bc->get_results()['backup_destination'] ?? null;
+            $packer = get_file_packer('application/vnd.moodle.backup');
+            if (!$file || !$file->extract_to_pathname($packer, $extractdir)) {
+                throw new moodle_exception('errorarchive', 'local_anonexport');
+            }
+        } finally {
+            // This backup holds the real names. It must not stay in the backup area of the quiz or in the temp folder.
+            if ($file) {
+                $file->delete();
+            }
+            $bc->destroy();
+            remove_dir($tempdir);
+        }
+    }
+
+    /**
+     * Include the attempts and leave out what an export never needs.
+     *
+     * @param backup_plan $plan Plan of the backup.
+     * @return void
+     */
+    protected static function apply_settings(backup_plan $plan): void {
+        // A locked setting with another value stops the export: without users there are no attempts.
+        if (!$plan->get_setting('users')->get_value()) {
+            $plan->get_setting('users')->set_value(true);
+        }
+        $anonymize = $plan->get_setting('anonymize');
+        if ($anonymize->get_value()) {
+            $anonymize->set_value(false);
+        }
+        foreach (self::UNUSEDPARTS as $name) {
+            if (!$plan->setting_exists($name)) {
+                continue;
+            }
+            // If the site locks one of these, the anonymizer empties it later.
+            $setting = $plan->get_setting($name);
+            if ($setting->get_value() && $setting->get_status() === base_setting::NOT_LOCKED) {
+                $setting->set_value(false);
+            }
+        }
     }
 
     /**

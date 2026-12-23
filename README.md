@@ -1,16 +1,35 @@
 # Anonymized Quiz Export (`local_anonexport`)
 
-A Moodle local plugin (Moodle 4.5 LTS through 5.x) that exports a single quiz activity—including real user attempts, step histories, timestamps, and relational IDs—into a clean, ready-to-restore `.mbz` backup archive with **all student personal data scrubbed** and **question/answer content masked and scrambled**.
+[![Moodle Plugin CI](https://github.com/nexterday/moodle-local_anonexport/actions/workflows/ci.yml/badge.svg)](https://github.com/nexterday/moodle-local_anonexport/actions/workflows/ci.yml)
+
+A Moodle local plugin (Moodle 4.5 LTS through 5.x) that exports a single quiz activity—including real user attempts, step histories, timestamps, and relational IDs—into a clean, ready-to-restore `.mbz` backup archive **without names, contact data and typed answers of students** and with **masked question text**.
+
+> **Upgrade from versions before 1.3.0:** their exports still contain typed answers and other personal data. Delete those files. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
 - **Zero Production Database Modification:** Runs Moodle's native backup engine into temporary storage and rewrites the extracted XML files before packaging `.mbz`.
 - **100% Relational Mapping Integrity:** Preserves exact `userid`, `questionid`, `answerid`, `attemptid`, and `sequencecheck` mappings.
-- **Comprehensive Student PII Scrubbing:** Replaces usernames, names, emails, ID numbers, phone numbers, addresses, institutions, and IP addresses with deterministic placeholders (`anon_user_<id>`).
-- **Smart Text Masking with Custom Exceptions:** Masks human-readable prose while preserving HTML, LaTeX, Cloze syntax, and STACK Maxima CAS tags (`{@...@}`, `[[input:...]]`). Supports excluding specific question types or quiz slot numbers.
+- **Scrubbing of Personal Data:** Replaces names and email addresses with placeholders (`anon_user_<id>`) and empties all other profile data. Typed answers, response summaries and comments of teachers are replaced. Logs, comments, grade history and files are left out.
+- **Removal of Secrets:** Empties quiz passwords, network restrictions, enrolment keys and data of access rules.
+- **Safe by Default:** Files and profile fields that the plugin does not know are emptied, not copied.
+- **Smart Text Masking with Custom Exceptions:** Masks human-readable prose while preserving HTML, LaTeX, Cloze syntax, and STACK Maxima CAS tags (`{@...@}`, `[[input:...]]`). The dummy words come from a random key per export, so nobody can test guesses. Supports excluding specific question types or quiz slot numbers.
 - **Answer Order Scrambling with Custom Exceptions:** Shuffles answer/row XML nodes for Multiple Choice, True/False, and ETH Zurich matrix types (`kprime`, `sc`, `mtf`) while keeping grading weights and IDs intact.
 - **Media & Attachment Stripping:** Removes binary user uploads and embedded question media from `/files/` and `files.xml`.
-- **Asynchronous Background Processing & Notifications:** Queues exports as Moodle ad-hoc tasks and notifies the requester via Moodle's notification bell and email once ready (auto-purged after 24 hours).
+- **Asynchronous Background Processing & Notifications:** Queues exports as Moodle ad-hoc tasks and notifies the requester via Moodle's notification bell and email once ready (deleted after 24 hours).
+
+## What Stays in the Export
+
+The export is pseudonymous, not fully anonymous. Check it before you share it, and share it only with people you trust.
+
+- User IDs, times, grades, positions of choices and short numeric answers are the real ones. Somebody with access to your site can link them to students.
+- The names of the quiz, the course and the site, and the numbers in question texts stay readable.
+- Formulas and program settings of question types stay, because the question would not work without them.
+- Everything you exclude from text masking stays readable, except for the answers of students.
+
+## Permissions
+
+Creating and downloading an export needs both `moodle/backup:backupactivity` in the quiz and `moodle/backup:userinfo` in the course. By default, only managers have both. A file can be downloaded only by the person who asked for it and by site administrators.
 
 ## Installation
 
@@ -44,6 +63,8 @@ php local/anonexport/cli/export.php --cmid=1234 --userid=2 --async
 
 ## Author & License
 
-- **Author:** [Nexterday](https://github.com)
-- **Copyright:** 2026 Nexterday (https://github.com)
+- **Author:** [Nexterday](https://github.com/nexterday)
+- **Copyright:** 2026 Nexterday (https://github.com/nexterday)
 - **License:** GNU General Public License v3.0 or later
+
+Use at your own risk.

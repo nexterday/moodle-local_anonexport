@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - http://moodle.org
+// This file is part of Moodle - https://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,15 +12,15 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <http://gnu.org>.
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * UI page for queuing an anonymized quiz backup.
  *
  * @package    local_anonexport
  * @author     Nexterday
- * @copyright  2026 Nexterday (https://github.com)
- * @license    http://gnu.org GNU GPL v3 or later
+ * @copyright  2026 Nexterday {@link https://github.com/nexterday}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../config.php');
@@ -28,6 +28,7 @@ require_once(__DIR__ . '/../../config.php');
 use core\output\notification;
 use core\task\manager;
 use local_anonexport\form\export_form;
+use local_anonexport\local\access;
 use local_anonexport\task\export_task;
 
 $cmid = required_param('cmid', PARAM_INT);
@@ -38,7 +39,7 @@ $context = context_module::instance($cm->id);
 $PAGE->set_url('/local/anonexport/export.php', ['cmid' => $cmid]);
 
 require_login($course, false, $cm);
-require_capability('moodle/backup:backupactivity', $context);
+access::require_export($context);
 
 $PAGE->set_title(get_string('exportheading', 'local_anonexport'));
 $PAGE->set_heading($course->fullname);
@@ -77,5 +78,6 @@ if ($mform->is_cancelled()) {
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('exportheading', 'local_anonexport'));
 echo $OUTPUT->box(get_string('exportdesc', 'local_anonexport'));
+echo $OUTPUT->notification(get_string('exportwarning', 'local_anonexport'), notification::NOTIFY_WARNING, false);
 $mform->display();
 echo $OUTPUT->footer();
