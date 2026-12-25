@@ -7,6 +7,10 @@ This file is part of Moodle - https://moodle.org/
 
 # Changelog
 
+## 1.3.1 - 2026-12-25
+
+- A second export can be restored on the same site. The restore stopped before, because the anonymous accounts of the first one existed already. The accounts are now called `anon<id>`, as in Moodle's own anonymous backups, and are used again.
+
 ## 1.3.0
 
 Security release. **Exports made with earlier versions are not anonymous.** They contain the typed answers of students and other personal data. Delete those files, and ask everybody who received one to do the same.

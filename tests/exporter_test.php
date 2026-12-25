@@ -242,32 +242,72 @@ final class exporter_test extends advanced_testcase {
      * The export can be restored with its attempt.
      */
     public function test_restore(): void {
-        global $DB, $USER;
-        $folder = $this->export();
-        $name = 'anonexport' . random_string(6);
-        rename($folder, make_backup_temp_directory('') . '/' . $name);
-        $course = $this->getDataGenerator()->create_course();
-        $controller = new \restore_controller(
-            $name,
-            $course->id,
-            \backup::INTERACTIVE_NO,
-            \backup::MODE_GENERAL,
-            $USER->id,
-            \backup::TARGET_EXISTING_ADDING
-        );
-        $this->assertTrue($controller->execute_precheck());
-        $controller->execute_plan();
-        $controller->destroy();
+        global $DB;
+        $courseid = $this->restore($this->export());
 
-        $quiz = $DB->get_record('quiz', ['course' => $course->id], '*', MUST_EXIST);
+        $quiz = $DB->get_record('quiz', ['course' => $courseid], '*', MUST_EXIST);
         $attempt = $DB->get_record('quiz_attempts', ['quiz' => $quiz->id], '*', MUST_EXIST);
         $user = $DB->get_record('user', ['id' => $attempt->userid], '*', MUST_EXIST);
-        $this->assertSame('anon_user_' . $this->student->id, $user->username);
+        $this->assertSame('anon' . $this->student->id, $user->username);
         $this->assertSame('', $quiz->password);
         $quba = question_engine::load_questions_usage_by_activity($attempt->uniqueid);
         $answer = $quba->get_question_attempt(1)->get_last_qt_var('answer');
         $this->assertSame('Anonymized student input', (string)$answer);
         $this->assertSame([1, 2], array_values($quba->get_slots()));
+    }
+
+    /**
+     * The restore accepts an export although the accounts of an earlier one exist already on this site.
+     */
+    public function test_restore_with_existing_accounts(): void {
+        $folder = $this->export();
+        // Only the check runs here: Moodle cannot restore attempts twice in one process.
+        foreach (simplexml_load_file($folder . '/users.xml')->user as $user) {
+            $this->getDataGenerator()->create_user([
+                'username' => (string)$user->username, 'email' => (string)$user->email,
+                'firstname' => (string)$user->firstname, 'lastname' => (string)$user->lastname,
+            ]);
+        }
+        $controller = $this->restore_controller($folder);
+        $isaccepted = $controller->execute_precheck(true);
+        $this->assertSame([], $controller->get_precheck_results());
+        $this->assertTrue($isaccepted);
+        $controller->destroy();
+    }
+
+    /**
+     * Restore an extracted export into a new course.
+     *
+     * @param string $folder Folder of the export.
+     * @return int ID of the course.
+     */
+    protected function restore(string $folder): int {
+        $controller = $this->restore_controller($folder);
+        $this->assertTrue($controller->execute_precheck());
+        $controller->execute_plan();
+        $courseid = (int)$controller->get_courseid();
+        $controller->destroy();
+        return $courseid;
+    }
+
+    /**
+     * Prepare the restore of an extracted export into a new course.
+     *
+     * @param string $folder Folder of the export.
+     * @return \restore_controller
+     */
+    protected function restore_controller(string $folder): \restore_controller {
+        global $USER;
+        $name = 'anonexport' . random_string(6);
+        rename($folder, make_backup_temp_directory('') . '/' . $name);
+        return new \restore_controller(
+            $name,
+            $this->getDataGenerator()->create_course()->id,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            $USER->id,
+            \backup::TARGET_EXISTING_ADDING
+        );
     }
 
     /**

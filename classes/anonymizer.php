@@ -179,11 +179,12 @@ class anonymizer {
     protected function anonymize_users(xml_file $xml): void {
         foreach ($xml->find('//user') as $user) {
             $id = (int)$user->getAttribute('id');
+            // The names of Moodle's own anonymous backups. The restore recognises them and uses existing accounts again.
             $values = [
-                'username'  => 'anon_user_' . $id,
-                'firstname' => 'Student',
-                'lastname'  => '#' . $id,
-                'email'     => 'anon_' . $id . '@example.invalid',
+                'username'  => 'anon' . $id,
+                'firstname' => 'anonfirstname' . $id,
+                'lastname'  => 'anonlastname' . $id,
+                'email'     => 'anon' . $id . '@doesntexist.invalid',
                 'lastip'    => '0.0.0.0',
                 'picture'   => '0',
             ];

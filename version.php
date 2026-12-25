@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_anonexport';
-$plugin->version   = 2026122300;
+$plugin->version   = 2026122500;
 $plugin->requires  = 2024100700; // Moodle 4.5 LTS and compatible with 5.x.
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.3.0';
+$plugin->release   = '1.3.1';

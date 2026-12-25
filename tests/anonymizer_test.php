@@ -83,10 +83,10 @@ XML;
         $user = $xpath->query('//user')->item(0);
 
         $this->assertSame('42', $user->getAttribute('id'));
-        $this->assertSame('anon_user_42', $xpath->query('username', $user)->item(0)->nodeValue);
-        $this->assertSame('Student', $xpath->query('firstname', $user)->item(0)->nodeValue);
-        $this->assertSame('#42', $xpath->query('lastname', $user)->item(0)->nodeValue);
-        $this->assertSame('anon_42@example.invalid', $xpath->query('email', $user)->item(0)->nodeValue);
+        $this->assertSame('anon42', $xpath->query('username', $user)->item(0)->nodeValue);
+        $this->assertSame('anonfirstname42', $xpath->query('firstname', $user)->item(0)->nodeValue);
+        $this->assertSame('anonlastname42', $xpath->query('lastname', $user)->item(0)->nodeValue);
+        $this->assertSame('anon42@doesntexist.invalid', $xpath->query('email', $user)->item(0)->nodeValue);
         $this->assertSame('', $xpath->query('idnumber', $user)->item(0)->nodeValue);
         $this->assertSame('', $xpath->query('institution', $user)->item(0)->nodeValue);
         $this->assertSame('0.0.0.0', $xpath->query('lastip', $user)->item(0)->nodeValue);

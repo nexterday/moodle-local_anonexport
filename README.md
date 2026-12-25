@@ -10,7 +10,7 @@ A Moodle local plugin (Moodle 4.5 LTS through 5.x) that exports a single quiz ac
 
 - **Zero Production Database Modification:** Runs Moodle's native backup engine into temporary storage and rewrites the extracted XML files before packaging `.mbz`.
 - **100% Relational Mapping Integrity:** Preserves exact `userid`, `questionid`, `answerid`, `attemptid`, and `sequencecheck` mappings.
-- **Scrubbing of Personal Data:** Replaces names and email addresses with placeholders (`anon_user_<id>`) and empties all other profile data. Typed answers, response summaries and comments of teachers are replaced. Logs, comments, grade history and files are left out.
+- **Scrubbing of Personal Data:** Replaces names and email addresses with placeholders (`anon<id>`) and empties all other profile data. Typed answers, response summaries and comments of teachers are replaced. Logs, comments, grade history and files are left out.
 - **Removal of Secrets:** Empties quiz passwords, network restrictions, enrolment keys and data of access rules.
 - **Safe by Default:** Files and profile fields that the plugin does not know are emptied, not copied.
 - **Smart Text Masking with Custom Exceptions:** Masks human-readable prose while preserving HTML, LaTeX, Cloze syntax, and STACK Maxima CAS tags (`{@...@}`, `[[input:...]]`). The dummy words come from a random key per export, so nobody can test guesses. Supports excluding specific question types or quiz slot numbers.
