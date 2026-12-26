@@ -7,6 +7,10 @@ This file is part of Moodle - https://moodle.org/
 
 # Changelog
 
+## 1.3.2 - 2026-12-26
+
+- Numerical questions keep the decimal separator of an attempt. Without it, the restored quiz showed PHP warnings on every review page with a numerical question, also inside of Cloze questions.
+
 ## 1.3.1 - 2026-12-25
 
 - A second export can be restored on the same site. The restore stopped before, because the anonymous accounts of the first one existed already. The accounts are now called `anon<id>`, as in Moodle's own anonymous backups, and are used again.

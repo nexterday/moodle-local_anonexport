@@ -22,3 +22,5 @@ moodle-plugin-ci validate
 moodle-plugin-ci phpunit --fail-on-warning
 moodle-plugin-ci behat --profile chrome
 ```
+
+What to try by hand is in the [test plan](docs/TEST_PLAN.md). Every fixed bug adds or changes a case there.
