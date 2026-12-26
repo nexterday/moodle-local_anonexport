@@ -31,6 +31,16 @@ The export is pseudonymous, not fully anonymous. Check it before you share it, a
 
 Creating and downloading an export needs both `moodle/backup:backupactivity` in the quiz and `moodle/backup:userinfo` in the course. By default, only managers have both. A file can be downloaded only by the person who asked for it and by site administrators.
 
+## Quality
+
+| What | How much (version 1.3.2) |
+| --- | --- |
+| Unit tests | 47 tests with 149 checks, on Moodle 4.5 with MariaDB, 5.0 and 5.3 with PostgreSQL |
+| Browser tests | 2 scenarios with 29 steps in Chrome, on Moodle 4.5, 5.0 and 5.3 |
+| Trial with a whole exam | 58 students and 30 questions: none of 151 personal texts in the file, all marks equal after the restore |
+
+Question types of other plugins were not part of the trial. Look into every file before you share it. These numbers do not replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) says how to repeat the tests.
+
 ## Installation
 
 1. Upload `anonexport.zip` via **Site administration > Plugins > Install plugins** (select **Local plugin (`local`)**), or extract into `/path/to/moodle/local/anonexport`.

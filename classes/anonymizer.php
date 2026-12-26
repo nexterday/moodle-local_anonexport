@@ -409,6 +409,10 @@ class anonymizer {
         $issimple = (bool)preg_match('~^[0-9,\-.+*/^()xXyYzZ=\s]*$~', $value);
         if (str_starts_with($name, '_')) {
             // Written by the question type when the attempt starts. CodeRunner stores the student here.
+            if (preg_match('~_separators$~', $name) && preg_match('~^[^\w$]{0,8}\$[^\w$]{0,8}$~u', $value)) {
+                // Decimal and thousands separator of a numerical question. Moodle cannot read the answer without them.
+                return $value;
+            }
             $isvariables = (bool)preg_match('~^(\s*\w{1,20}\s*=[0-9,\-.+*/^(){}\[\]\s]*;?)*$~', $value);
             $keep = !preg_match('~student|user~i', $name) && ($readable || $issimple || $isvariables);
             return $keep ? $value : '';
