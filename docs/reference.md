@@ -21,6 +21,15 @@ The export is pseudonymous, not fully anonymous. Check it before you share it, a
 - Formulas and program settings of question types stay, because the question would not work without them.
 - Everything you exclude from text masking stays readable, except for the answers of students.
 
+## Design decisions
+
+| Decision | Reason | Cost |
+| --- | --- | --- |
+| Change the backup, not the database | The real quiz is never touched | Each export needs a full backup first |
+| Keep ids, times and marks | The attempts still work after a restore | The file is not fully anonymous |
+| Empty every field that is not known | A new field cannot leak by accident | Some data of other plugins is lost |
+| Use a new secret key for each export | Nobody can test guesses against masked words | Two exports cannot be compared word by word |
+
 ## Permissions
 
 Creating and downloading an export needs both `moodle/backup:backupactivity` in the quiz and `moodle/backup:userinfo` in the course. By default, only managers have both. A file can be downloaded only by the person who asked for it and by site administrators.

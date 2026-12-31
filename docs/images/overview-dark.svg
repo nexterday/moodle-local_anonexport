@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 254" role="img" aria-labelledby="t">
+<title id="t">One attempt in two files. A usual backup holds the name Zoé Martin, the address zoe@example.org, the typed answer and the mark 4.50. In the anonymized export the name is anonfirstname4711, the address is anon4711@doesntexist.invalid, the typed answer is replaced, and the mark is still 4.50.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="436" height="232" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="140" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">usual backup</text>
+<path d="M22 50H402l16 16V174H22zM402 50v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="36" y="82" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">name</text>
+<text x="114" y="82" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Zoé Martin</text>
+<text x="36" y="109" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">email</text>
+<text x="114" y="109" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">zoe@example.org</text>
+<text x="36" y="136" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">answer</text>
+<text x="114" y="136" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">I, Zoé, think that</text>
+<text x="36" y="163" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">mark</text>
+<text x="114" y="163" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">4.50</text>
+<text x="24" y="224" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Everybody with the file can read it.</text>
+<rect x="462" y="16" width="436" height="232" fill="none" stroke="#5eead4" stroke-width="1.6"/>
+<rect x="476" y="4" width="129" height="24" fill="#0d1117"/>
+<text x="484" y="22" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">this export</text>
+<path d="M482 50H862l16 16V174H482zM862 50v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="496" y="82" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">name</text>
+<text x="574" y="82" font-size="15" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">anonfirstname4711</text>
+<text x="496" y="109" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">email</text>
+<text x="574" y="109" font-size="15" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">anon4711@doesntexist.invalid</text>
+<text x="496" y="136" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">answer</text>
+<rect x="574" y="124" width="216" height="15" fill="#5eead4"/>
+<text x="496" y="163" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">mark</text>
+<text x="574" y="163" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">4.50</text>
+<text x="484" y="224" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Names and texts replaced, marks kept.</text>
+</g>
+</svg>

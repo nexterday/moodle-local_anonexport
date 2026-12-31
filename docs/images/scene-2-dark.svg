@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. Question 4 shows a fault, and its exact wording is needed. The person who exports enters 4 as a question that is not masked. In the file only question 4 is readable. The answers of students to it are still replaced.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="201" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 a fault in no. 4</text>
+<path d="M22 58H246l16 16V176H22zM246 58v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="36" y="82" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">questions</text>
+<text x="36" y="108" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">3</text>
+<text x="66" y="108" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Name two rivers</text>
+<text x="36" y="136" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">4</text>
+<text x="66" y="136" font-size="15" font-weight="700" fill="#ff9b8f" text-anchor="start" xml:space="preserve">Solve x + 2 = 5</text>
+<text x="36" y="164" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">5</text>
+<text x="66" y="164" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Draw a map of</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Somebody must see the</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">exact wording.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="212" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 make an exception</text>
+<text x="330" y="78" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Do not mask</text>
+<text x="330" y="98" font-size="15" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">these questions:</text>
+<rect x="330" y="114" width="236" height="38" rx="4" fill="none" stroke="#5eead4" stroke-width="2.4"/>
+<text x="344" y="139" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">4</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Enter the number before</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">you start the export.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="150" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 in the file</text>
+<path d="M634 58H858l16 16V176H634zM858 58v16h16" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="648" y="82" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">questions</text>
+<text x="648" y="108" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">3</text>
+<rect x="678" y="96" width="135" height="15" fill="#5eead4"/>
+<text x="648" y="136" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">4</text>
+<text x="678" y="136" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Solve x + 2 = 5</text>
+<text x="648" y="164" font-size="15" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">5</text>
+<rect x="678" y="152" width="117" height="15" fill="#5eead4"/>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">No. 4 is readable. The</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">answers to it are not.</text>
+</g>
+</svg>
