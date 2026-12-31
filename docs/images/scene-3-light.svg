@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. The file says user id 4711 and the name anonfirstname4711. On the real site, the same id 4711 belongs to Zoé Martin. So somebody with access to both can find the student. Give the file only to people you trust.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="150" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 in the file</text>
+<path d="M22 58H252l16 16V176H22zM252 58v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="36" y="82" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">attempt</text>
+<text x="36" y="108" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">id</text>
+<text x="88" y="108" font-size="14" font-weight="700" fill="#0f766e" text-anchor="start" xml:space="preserve">4711</text>
+<text x="36" y="136" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">name</text>
+<text x="88" y="136" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">anonfirstname4711</text>
+<text x="36" y="164" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">mark</text>
+<text x="88" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">4.50</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">The name is gone. The</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">user id is real.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="201" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 on the real site</text>
+<path d="M328 58H558l16 16V176H328zM558 58v16h16" fill="none" stroke="#b42318" stroke-width="2.2"/>
+<text x="342" y="82" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">attempt</text>
+<text x="342" y="108" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">id</text>
+<text x="394" y="108" font-size="14" font-weight="700" fill="#b42318" text-anchor="start" xml:space="preserve">4711</text>
+<text x="342" y="136" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">name</text>
+<text x="394" y="136" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Zoé Martin</text>
+<text x="342" y="164" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">mark</text>
+<text x="394" y="164" font-size="14" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">4.50</text>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">With access to the site,</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">the id leads to the name.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="160" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 so take care</text>
+<path d="M634 66H718l16 16V154H634zM718 66v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="648" y="90" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">file</text>
+<text x="648" y="116" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">id</text>
+<text x="674" y="116" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">4711</text>
+<path d="M748 112H790" fill="none" stroke="#0f766e" stroke-width="3"/>
+<path d="M800 112l-13-8v16z" fill="#0f766e"/>
+<circle cx="840" cy="92" r="13" fill="none" stroke="#0f766e" stroke-width="2.4"/>
+<path d="M818 146v-12a22 22 0 0 1 44 0v12z" fill="none" stroke="#0f766e" stroke-width="2.4"/>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Check the file. Give it</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">only to people you trust.</text>
+</g>
+</svg>

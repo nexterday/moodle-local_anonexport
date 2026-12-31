@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. In the quiz, students typed the number 3,14, the name Zoé Martin and a telephone number. In the file the number is kept, and the name and the telephone number are replaced. After the restore on another site, the marks are 1.00, 0.00 and 0.00 as before.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="16" y="4" width="150" height="24" fill="#ffffff"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1 in the quiz</text>
+<path d="M22 58H246l16 16V176H22zM246 58v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="36" y="82" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">typed answers</text>
+<text x="36" y="108" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">A</text>
+<text x="66" y="108" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3,14</text>
+<text x="36" y="136" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">B</text>
+<text x="66" y="136" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">Zoé Martin</text>
+<text x="36" y="164" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">C</text>
+<text x="66" y="164" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">079 555 01 23</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Students type what they</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">want, also their name.</text>
+<path d="M303 147l-12-9v18z" fill="#59636e"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="322" y="4" width="150" height="24" fill="#ffffff"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">2 in the file</text>
+<path d="M328 58H552l16 16V176H328zM552 58v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="342" y="82" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">typed answers</text>
+<text x="342" y="108" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">A</text>
+<text x="372" y="108" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3,14</text>
+<text x="342" y="136" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">B</text>
+<rect x="372" y="124" width="108" height="15" fill="#0f766e"/>
+<text x="342" y="164" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">C</text>
+<rect x="372" y="152" width="108" height="15" fill="#0f766e"/>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">Text and long numbers</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">are replaced.</text>
+<path d="M609 147l-12-9v18z" fill="#59636e"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#8c959f" stroke-width="1.6"/>
+<rect x="628" y="4" width="212" height="24" fill="#ffffff"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">3 on the other site</text>
+<path d="M634 58H858l16 16V176H634zM858 58v16h16" fill="none" stroke="#8c959f" stroke-width="2.2"/>
+<text x="648" y="82" font-size="14" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">marks</text>
+<text x="648" y="108" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">A</text>
+<text x="678" y="108" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">1.00</text>
+<text x="648" y="136" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">B</text>
+<text x="678" y="136" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">0.00</text>
+<text x="648" y="164" font-size="15" font-weight="400" fill="#59636e" text-anchor="start" xml:space="preserve">C</text>
+<text x="678" y="164" font-size="15" font-weight="700" fill="#1f2328" text-anchor="start" xml:space="preserve">0.00</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">The attempts open, with</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#1f2328" text-anchor="start" xml:space="preserve">the same marks.</text>
+</g>
+</svg>
