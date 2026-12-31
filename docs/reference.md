@@ -1,0 +1,51 @@
+# Anonymized Quiz Export: reference
+
+## Features
+
+- **No change to the database:** Runs Moodle's native backup engine into temporary storage and rewrites the extracted XML files before packaging `.mbz`.
+- **Ids are kept:** Preserves exact `userid`, `questionid`, `answerid`, `attemptid`, and `sequencecheck` mappings.
+- **Scrubbing of Personal Data:** Replaces names and email addresses with placeholders (`anon<id>`) and empties all other profile data. Typed answers, response summaries and comments of teachers are replaced. Logs, comments, grade history and files are left out.
+- **Removal of Secrets:** Empties quiz passwords, network restrictions, enrolment keys and data of access rules.
+- **Safe by Default:** Files and profile fields that the plugin does not know are emptied, not copied.
+- **Text masking with exceptions:** Masks human-readable prose while preserving HTML, LaTeX, Cloze syntax, and STACK Maxima CAS tags (`{@...@}`, `[[input:...]]`). The dummy words come from a random key per export, so nobody can test guesses. Supports excluding specific question types or quiz slot numbers.
+- **Mixed answer order with exceptions:** Shuffles answer/row XML nodes for Multiple Choice, True/False, and ETH Zurich matrix types (`kprime`, `sc`, `mtf`) while keeping grading weights and IDs intact.
+- **Media & Attachment Stripping:** Removes binary user uploads and embedded question media from `/files/` and `files.xml`.
+- **Asynchronous Background Processing & Notifications:** Queues exports as Moodle ad-hoc tasks and notifies the requester via Moodle's notification bell and email once ready (deleted after 24 hours).
+
+## What Stays in the Export
+
+The export is pseudonymous, not fully anonymous. Check it before you share it, and share it only with people you trust.
+
+- User IDs, times, grades, positions of choices and short numeric answers are the real ones. Somebody with access to your site can link them to students.
+- The names of the quiz, the course and the site, and the numbers in question texts stay readable.
+- Formulas and program settings of question types stay, because the question would not work without them.
+- Everything you exclude from text masking stays readable, except for the answers of students.
+
+## Permissions
+
+Creating and downloading an export needs both `moodle/backup:backupactivity` in the quiz and `moodle/backup:userinfo` in the course. By default, only managers have both. A file can be downloaded only by the person who asked for it and by site administrators.
+
+## Usage
+
+### Moodle UI
+1. Open the target **Quiz** > **Settings / More** > **Export anonymized backup (.mbz)**.
+2. Configure **Text Masking & Exceptions** (`maskquestions`, `excludemaskqtypes`, `excludemaskslots`) and **Answer Scrambling & Exceptions** (`excludeqtypes`, `excludeslots`).
+3. Click **Start Background Anonymized Export**. Download the `.mbz` from your Moodle notification bell or email once cron completes.
+
+### CLI
+```bash
+# Synchronous export
+php local/anonexport/cli/export.php --cmid=1234 --output=/tmp/clean_quiz.mbz
+
+# Custom exceptions for scrambling and text masking
+php local/anonexport/cli/export.php \
+  --cmid=1234 \
+  --exclude-qtypes=stack,multianswer,coderunner \
+  --exclude-slots=4,9 \
+  --exclude-mask-qtypes=coderunner \
+  --exclude-mask-slots=1,4 \
+  --output=/tmp/clean_quiz.mbz
+
+# Asynchronous background export with notification
+php local/anonexport/cli/export.php --cmid=1234 --userid=2 --async
+```
