@@ -6,7 +6,7 @@ Sometimes a real exam is needed outside of the real site: to find a fault, to te
 backup contains names, email addresses and everything the students wrote. This plugin makes a backup file in which these are
 replaced. The attempts, times and marks stay as they were, so the quiz can be restored and examined on another site.
 
-![Figure 1. One answer before and after the export. First name, question and typed answer are replaced. User id, time and mark are the same.](docs/images/figure-1.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/figure-1-dark.svg"><img src="docs/images/figure-1-light.svg" width="100%" alt="Figure 1. One answer before and after the export. Replaced: the first name Zoé, the question text and the typed answer. Kept: the user id 4711, the time and the mark."></picture>
 
 *Figure 1. Names and texts are replaced; numbers that hold the attempt together are kept. The data are an example.*
 
@@ -19,12 +19,7 @@ replaced. The attempts, times and marks stay as they were, so the quiz can be re
 
 ## Design
 
-| Decision | Reason | Cost |
-|:--|:--|:--|
-| Change the backup, not the database | The real quiz is never touched | Each export needs a full backup first |
-| Keep ids, times and marks | The attempts still work after a restore | The file is not fully anonymous |
-| Empty every field that is not known | A new field cannot leak by accident | Some data of other plugins is lost |
-| Use a new secret key for each export | Nobody can test guesses against masked words | Two exports cannot be compared word by word |
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/table-design-dark.svg"><img src="docs/images/table-design-light.svg" width="100%" alt="Change the backup, not the database: The real quiz is never touched. Cost: Each export needs a full backup first. Keep ids, times and marks: The attempts still work after a restore. Cost: The file is not fully anonymous. Empty every field that is not known: A new field cannot leak by accident. Cost: Some data of other plugins is lost. Use a new secret key for each export: Nobody can test guesses against masked words. Cost: Two exports cannot be compared word by word."></picture>
 
 ## Scope
 
